@@ -9,6 +9,8 @@ import re
 import sqlite3
 import threading
 import analyst
+import console
+from services import Registry
 from monitor import lab
 CONTAINER = os.getenv("SENTINEL_CONTAINER") == "1"
 import webbrowser
@@ -41,8 +43,8 @@ class LocalAPI(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header('Content-Type', ('text/html' if html else 'application/json')+'; charset=utf-8')
         self.send_header('Content-Length', str(len(data)))
-        self.send_header('Cache-Control','no-store')
-        self.send_header('X-Content-Type-Options','nosniff')
+        for name,value in console.HEADERS.items():
+            self.send_header(name,value)
         self.end_headers()
         self.wfile.write(data)
 
@@ -53,6 +55,22 @@ class LocalAPI(BaseHTTPRequestHandler):
         if self.headers.get('Origin','http://'+host) != 'http://'+host:
             return self.send(403, {'detail':'Local requests only'})
         path = urlsplit(self.path).path
+        if path == '/api/services':
+            if self.command == 'GET':
+                return self.send(200,console.route(registry))
+            if self.command!='POST' or self.headers.get('X-Sentinel')!='services' or self.headers.get_content_type()!='application/json':
+                return self.send(403,dict(detail='Use the dashboard.'))
+            try:
+                n=int(self.headers.get('Content-Length','0'))
+                if not 0<n<=4096:
+                    raise ValueError
+                data=json.loads(self.rfile.read(n))
+                if not isinstance(data,dict):
+                    raise ValueError
+                result=console.route(registry,data)
+            except (ValueError,RecursionError) as error:
+                return self.send(422,dict(detail=str(error) or 'Invalid request.'))
+            return self.send(200,result)
         if path == '/api/lab':
             lab.start()
             if self.command == 'GET':
@@ -69,11 +87,13 @@ class LocalAPI(BaseHTTPRequestHandler):
             return self.send(200, result)
         if self.command == 'GET':
             if path == '/':
+                return self.send(200,console.HOME,True)
+            if path == '/lab':
                 data = dict(baselines=BASELINES, sessions=[history(i) for i in range(3)])
                 snapshot = json.dumps(data).replace('<',r'\u003c')
                 return self.send(200,PAGE.replace('/*SERVER_DATA*/null',snapshot),True)
             if path == '/api/health':
-                return self.send(200,dict(status='ready',database='SQLite',mode='simulation'))
+                return self.send(200,dict(status='ready',database='SQLite',mode='monitor'))
         review = re.fullmatch(r'/api/scenarios/([012])/review', path)
         if review and self.command == 'POST':
             if self.headers.get("X-Sentinel") != "review" or self.headers.get_content_type() != "application/json":
@@ -143,6 +163,8 @@ if __name__ == '__main__':
             analyst.KEY = ""
         knowledge.configure(fresh="--fresh" in sys.argv)
     prepare()
+    registry=Registry(DB)
+    scheduler=console.start(registry)
     with ThreadingHTTPServer(('0.0.0.0',8080) if CONTAINER else ('127.0.0.1',0),LocalAPI) as http:
         address = 'http://127.0.0.1:'+str(http.server_port)
         print('Sentinel is starting at',address,flush=True)
@@ -153,3 +175,7 @@ if __name__ == '__main__':
             http.serve_forever()
         except KeyboardInterrupt:
             pass
+        finally:
+            registry.stop.set()
+            scheduler.join(3)
+            lab.close()

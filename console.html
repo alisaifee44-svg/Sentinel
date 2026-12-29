@@ -1,0 +1,120 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Services · Sentinel AI</title>
+<style>
+/*font*/
+*{box-sizing:border-box}body{--brand:#92f0c6;--dim:#adaeba;--line:#ffffff1f;--pane:#191922;color:#f6f4f5;background:#0e0e15;font:14px/1.55 Inter,Arial,sans-serif;margin:0;color-scheme:dark}body.light{--brand:#006652;--dim:#5b6370;--line:#18243826;--pane:#fff;background:#f6f6f4;color:#161923;color-scheme:light}
+body:before{content:"";position:fixed;inset:-30%;background:radial-gradient(ellipse at 70% 26%,#a65a8830,transparent 34%),radial-gradient(ellipse at 31% 74%,#32667628,transparent 35%);z-index:-1;animation:shift 19s ease-in-out infinite alternate;pointer-events:none}
+@keyframes shift{to{transform:translate(-9%,12%)}}header,main{width:min(1120px,91%);margin:auto}
+header,.row,.brand,.actions{display:flex;align-items:center;gap:14px}header,.row{justify-content:space-between}header{min-height:98px;border-bottom:1px solid var(--line)}
+#mask{display:block;width:48px}#mask svg{display:block;width:100%}#wordmark{width:156px}.jaw{transition:transform .35s}.charge{opacity:0;transition:opacity .38s}.eyeLight{animation:eyes 2s ease-in-out infinite alternate}@keyframes eyes{from{opacity:.35}to{opacity:1}}#mask:hover .jaw{transform:translateY(28px)}#mask:hover .charge{opacity:1}
+button,a,input,select,textarea{font:inherit;color:inherit}button,a{cursor:pointer;font-weight:550}a{text-decoration:none}a:hover,summary:hover{color:var(--brand)}
+button,input,textarea,select{padding:11px 15px;border-radius:9px;background:transparent;border:1px solid var(--line);min-width:0}button:hover{border-color:var(--dim)}button:disabled{opacity:.55;cursor:wait}
+.primary{background:var(--brand);color:#10241d;border-color:transparent}.light .primary{color:white}main{padding:65px 0 48px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(38px,6vw,64px);letter-spacing:-.064em;line-height:1.14;font-weight:550}h2{font-size:26px;letter-spacing:-.04em}h3{font-size:16px}
+small,.muted,footer,.url,time{color:var(--dim);font-size:13px}.eyebrow{color:var(--brand);font:600 11px/1.6 Inter;letter-spacing:.15em;text-transform:uppercase;margin-bottom:9px}
+#summary{margin:12px 0 36px}.tools{margin-bottom:13px;flex-wrap:wrap}#query{width:min(100%,350px)}
+#list{border-top:1px solid var(--line)}.service{border:0;border-bottom:1px solid var(--line);border-radius:0;display:grid;align-items:center;width:100%;grid-template-columns:minmax(0,2fr) 1fr 1fr 1fr 1.4fr;text-align:left;padding:23px 6px;gap:16px;font-variant-numeric:tabular-nums}
+.service:hover{background:#8181950c}.service strong{display:block;font-size:17px;letter-spacing:-.025em}.service span{min-width:0}.service small,.url{display:block;font-weight:400;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.status{font-weight:600}.Healthy{color:var(--brand)}.Down,.warn{color:#ff987e}.light .Down,.light .warn{color:#a92b14}.Suspect,.Stale{color:#e8b868}.light .Suspect,.light .Stale{color:#845600}
+.chart{width:100%;height:48px;display:flex;align-items:end;gap:2px}.chart i{flex:1;height:4px;max-width:12px;border-radius:2px;background:var(--brand)}.chart i.bad{background:#ed816c}
+#empty{padding:65px 0;text-align:center}#empty p{margin:10px auto;max-width:440px}footer{margin-top:28px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+dialog{width:min(640px,94vw);max-height:92dvh;border-radius:20px;padding:clamp(18px,4vw,30px);background:var(--pane);border:1px solid var(--line);color:inherit;overflow-wrap:anywhere}
+dialog::backdrop{background:#070811b8;backdrop-filter:blur(5px)}form label,details,dialog section{display:block;margin-top:20px}form input:not([type=checkbox]),select,textarea{display:block;width:100%;margin:6px 0}select option{background:var(--pane)}input[type=checkbox]{accent-color:var(--brand);width:16px;height:16px;vertical-align:middle}
+dialog .row,.actions{flex-wrap:wrap}dialog section,details{padding-top:17px;border-top:1px solid var(--line)}dialog p{margin:8px 0}dialog .chart{height:90px;margin:16px 0 7px}summary{font-weight:600;cursor:pointer}
+#events p{display:grid;gap:3px}#answer{white-space:pre-line}.close{border:0;color:var(--dim);padding:6px}.err{color:#ff937f}.light .err{color:#a92519}#error{margin-bottom:8px}
+@media(max-width:720px){.brand{gap:5px}#wordmark{width:94px}#mask{width:32px}header{min-height:78px;gap:5px}header .actions{gap:10px;font-size:12px}header button{padding:7px}main{padding-top:40px}.service{grid-template-columns:1fr 1fr 1fr;gap:12px;font-size:13px}.service span:first-child{grid-column:span 2}.service span:nth-child(3){text-align:right}.service span:nth-child(2){text-align:right}.service .chart{height:32px}.tools{gap:10px}#query{flex:1}.row{gap:8px}.primary{padding:11px}.service strong{font-size:16px}}
+@media(prefers-reduced-motion:reduce){*,:before{animation:none!important;transition:none!important}}
+</style>
+<header><div class="brand" aria-label="Sentinel AI"><!--brand--></div><div class="actions"><a href="/lab">Testing lab</a><button id="theme">Light theme</button></div></header>
+<main><div class="eyebrow" id="pulse">Connecting to monitor</div>
+<div class="row"><h1>Services</h1><button class="primary" id="add">Add service</button></div>
+<p class="muted" id="summary">Loading checks…</p>
+<div class="row tools"><input type="search" id="query" aria-label="Search services" placeholder="Search by name or URL"><select id="filter" style="width:auto" aria-label="Filter status"><option>All statuses</option><option>Down</option><option>Suspect</option><option>Healthy</option><option>Pending</option><option>Paused</option><option>Stale</option></select></div>
+<p class="err" id="error" role="alert"></p><div id="list"></div>
+<footer><span id="alerts"></span><span id="stamp"></span></footer>
+<details><summary>What does a check tell me?</summary><p class="muted">Sentinel sends a GET request and checks for HTTP 2xx. Redirects count as failures. Two failed checks open an incident and two successes resolve it. Availability is the percentage of successful checks in the last 24 hours. Gaps are excluded. A working homepage does not guarantee that features like inference or payments work. For that, monitor a dedicated health endpoint.</p></details>
+</main>
+<dialog id="create" aria-labelledby="newtitle"><form id="setup"><div class="row"><h2 id="newtitle">Add service</h2><button type="button" class="close">Close</button></div>
+<label>Service name<input name="name" placeholder="Image detection API" required maxlength="60"></label>
+<label>Health URL<input name="url" type="url" placeholder="https://example.com/health" maxlength="512" required></label><small>Use a public HTTPS URL without tokens, passwords or query strings. Choose a safe, read-only endpoint.</small>
+<label>Check interval<select name="period"><option value="15">15 seconds</option><option value="30">30 seconds</option><option selected value="60">1 minute</option><option value="300">5 minutes</option></select></label>
+<label><input type="checkbox" required name="authorized"> I have permission to monitor this endpoint.</label><p class="err" role="alert" id="invalid"></p><button class="primary">Start monitoring</button></form></dialog>
+<dialog id="detail" aria-labelledby="title"><div class="row"><h2 id="title"></h2><button class="close">Close</button></div>
+<p class="muted" id="address"></p><section id="measure"></section>
+<section><h3>Incident history</h3><div id="events"></div></section>
+<details id="analysis"><summary>Investigate with logs</summary><p class="muted">Paste relevant log lines. Keyword matching runs in this tab. Avoid secrets. Only category counts and the latest five probe codes, timings and error types can be sent to Groq.</p>
+<textarea id="logs" rows="4" maxlength="50000" aria-label="Local log analysis" placeholder="Paste a log excerpt"></textarea><p id="counts"></p><p id="context" class="muted"></p><button id="ai">Send summary to Groq</button><p id="answer" role="status"></p></details>
+<section class="actions"><button id="pause"></button><button id="remove">Remove service</button></section><p id="issue" class="err" role="alert"></p></dialog>
+<script>
+const $=id=>document.getElementById(id);
+let services=[],selected=null,groq=false,revision=0;
+function theme(light){document.body.classList.toggle('light',light);$('theme').textContent=light?'Dark theme':'Light theme'}
+theme(localStorage.getItem('consoleTheme')==='light');
+$('theme').onclick=()=>{theme(!document.body.classList.contains('light'));localStorage.setItem('consoleTheme',document.body.classList.contains('light')?'light':'dark')};
+function node(tag,text='',cls=''){const n=document.createElement(tag);n.className=cls;n.textContent=text;return n}
+const when=t=>t?new Date(t*1000).toLocaleString():'Awaiting check';
+async function api(data){
+ const res=await fetch('/api/services',data?{method:'POST',headers:{'Content-Type':'application/json','X-Sentinel':'services'},body:JSON.stringify(data)}:{cache:'no-store'});
+ const result=await res.json();if(!res.ok)throw Error(typeof result.detail==='string'?result.detail:'Invalid service request.');return result
+}
+function plot(points){
+ const bars=node('span','','chart'),peak=Math.max(1,...points.map(p=>p.ms));
+ for(const p of points){const bar=node('i','',p.reason?'bad':'');bar.style.height=Math.max(7,p.ms*100/peak)+'%';bar.title=when(p.at)+' · '+(p.reason||'HTTP '+p.code)+' · '+p.ms+' ms';bars.append(bar)}
+ bars.setAttribute('aria-label','Recent check durations');return bars
+}
+function field(text,label){const n=node('span',text);n.append(node('small',label));return n}
+function draw(){
+ const list=$('list'),term=$('query').value.trim().toLowerCase();
+ const subset=services.filter(s=>(s.name+' '+s.url).toLowerCase().includes(term)&&(!$('filter').selectedIndex||s.state===$('filter').value));
+ const focused=document.activeElement?.dataset?.service;
+ list.replaceChildren();
+ if(!subset.length){const n=node('div');n.id='empty';n.append(node('h2',services.length?'No matching services':'Connect your first service'),node('p',services.length?'Try a different name or status.':'Add a health URL to track response times and outages. Checks continue while Sentinel is running, even with this tab closed.','muted'));list.append(n)}
+ for(const s of subset){
+  const row=node('button','','service'),name=node('span'),p=s.points.at(-1);
+  row.dataset.service=s.id;
+  name.append(node('strong',s.name),node('small',s.url,'url'));
+  row.append(name,node('span',s.state,'status '+s.state),field(p?p.ms+' ms':'—',p?(p.reason||'HTTP '+p.code):'Waiting'),field(s.count?s.availability+'%':'—','24h availability'),plot(s.points.slice(-24)));
+  row.onclick=()=>{selected=s.id;$('issue').textContent=$('answer').textContent=$('logs').value='';$('analysis').open=false;details(s);$('detail').showModal()};
+  list.append(row);if(focused===String(s.id))row.focus({preventScroll:true})
+ }
+}
+function details(s){
+ $('title').textContent=s.name;$('address').textContent=s.url+' · every '+s.period+'s';
+ const points=s.points,p=points.at(-1);
+ const msg=s.state==='Paused'?'Monitoring paused':s.state==='Stale'?'Results are overdue. Check the monitor.':s.state==='Down'&&s.good?'Verifying recovery':s.state;
+ $('measure').replaceChildren(node('h3',msg,'status '+s.state),node('p',p?(p.reason||'HTTP '+p.code)+' · '+p.ms+' ms · '+when(p.at):'Waiting for a first result'),plot(points),node('small','Response time · '+points.length+' recent checks · red marks a failed check'),node('p',s.count?s.availability+'% availability from '+s.count+' checks in the last 24 hours':'No checks in the last 24 hours'));
+ $('events').replaceChildren();
+ if(!s.incidents.length)$('events').append(node('p','No recorded incidents.','muted'));
+ for(const incident of s.incidents){const n=node('p',incident.reason);n.append(node('small',when(incident.opened)+' — '+(incident.resolved?when(incident.resolved):'Open')));$('events').append(n)}
+ $('pause').textContent=s.paused?'Resume checks':'Pause checks';
+ $('context').textContent=points.slice(-5).map(x=>(x.reason||x.code)+' / '+x.ms+' ms').join(' · ')+(!groq?'  Configure GROQ_API_KEY to enable AI review.':'');
+ $('ai').hidden=!groq||!p;counts()
+}
+function counts(){
+ const groups={Timeout:/timeout|timed out/i,Database:/database|sqlite|postgres|mysql/i,Memory:/out of memory|oom\b/i,Network:/connection|dns|network/i,Permission:/permission|forbidden|unauthorized/i,Exception:/exception|traceback/i};
+ const lines=$('logs').value.split('\n'),out={};for(const [name,pattern] of Object.entries(groups)){const n=lines.filter(l=>pattern.test(l)).length;if(n)out[name]=n}
+ $('counts').textContent=Object.entries(out).map(([n,v])=>n+' '+v).join(' · ')||'No matching log lines.';return out
+}
+$('logs').oninput=counts;
+$('ai').onclick=async()=>{const id=selected;$('ai').disabled=true;$('answer').textContent='Reviewing…';try{const r=await api({action:'review',approved:true,id,counts:counts()});if(id===selected)$('answer').textContent=r.analysis||r.error}catch(e){if(id===selected)$('answer').textContent=e.message}finally{$('ai').disabled=false}};
+async function refresh(){
+ const seq=++revision;
+ try{const d=await api();if(seq!==revision)return;services=d.services;groq=d.groq;
+ $('pulse').textContent=d.running?'Monitoring active':'Monitor offline';
+ $('error').textContent=d.running?'':'The scheduler has stopped reporting.';
+ $('summary').textContent=services.length+' connected  ·  '+services.filter(s=>s.state==='Healthy').length+' healthy  ·  '+services.filter(s=>s.incidents.some(i=>!i.resolved)).length+' open incidents';
+ $('alerts').textContent=d.alerts?'Email configured · '+d.pending+' pending':'Email alerts off · configure SMTP to enable';
+ $('stamp').textContent='Updated '+new Date().toLocaleTimeString();
+ draw();if($('detail').open){const s=services.find(s=>s.id===selected);if(s)details(s);else $('detail').close()}
+ }catch(e){$('pulse').textContent='Connection lost';$('error').textContent='Dashboard unavailable. Showing the last known results.'}
+}
+$('query').oninput=$('filter').onchange=draw;
+$('add').onclick=()=>{$('invalid').textContent='';$('create').showModal()};
+document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('detail').onclose=()=>{selected=null;$('logs').value='';$('answer').textContent=''};
+$('setup').onsubmit=async e=>{e.preventDefault();const form=e.target,data=Object.fromEntries(new FormData(form));try{await api({...data,action:'add',period:Number(data.period),authorized:true});form.reset();$('query').value='';$('filter').selectedIndex=0;$('create').close();await refresh()}catch(err){$('invalid').textContent=err.message}};
+async function change(action){try{await api({action,id:selected,confirmed:action==='delete'});if(action==='delete')$('detail').close();await refresh()}catch(e){$('issue').textContent=e.message}}
+$('pause').onclick=()=>change(services.find(s=>s.id===selected).paused?'resume':'pause');
+$('remove').onclick=()=>{if(confirm('Remove this service and permanently delete its checks and incident history?'))change('delete')};
+refresh();setInterval(()=>{if(!document.hidden)refresh()},4000);document.onvisibilitychange=()=>{if(!document.hidden)refresh()};
+</script></html>

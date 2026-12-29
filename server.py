@@ -6,6 +6,12 @@ import os
 import json
 import sqlite3
 import analyst
+import base64
+import secrets
+from contextlib import asynccontextmanager
+from services import Registry
+import console
+import time
 
 from fastapi import FastAPI, Path as Param, Request
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -22,7 +28,29 @@ with closing(sqlite3.connect(DB)) as db, db:
         id INTEGER PRIMARY KEY AUTOINCREMENT, scenario INTEGER NOT NULL,
         created TEXT DEFAULT CURRENT_TIMESTAMP, result TEXT NOT NULL)""")
 
-app = FastAPI(title="Sentinel AI local lab", version="1.0")
+@asynccontextmanager
+async def lifespan(app):
+    app.state.auth=None
+    if os.getenv("SENTINEL_AUTH")=="1":
+        secret=DB.parent/"owner.key"
+        if not secret.exists():
+            with open(os.open(secret,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600),"w") as f:
+                f.write(secrets.token_urlsafe(24))
+        key=secret.read_text().strip()
+        if len(key)<24:
+            raise RuntimeError("Owner key is missing or too short")
+        app.state.auth=b"Basic "+base64.b64encode(("owner:"+key).encode())
+    app.state.registry=Registry(DB)
+    scheduler=console.start(app.state.registry)
+    try:
+        yield
+    finally:
+        app.state.registry.stop.set()
+        scheduler.join(4)
+        lab.close()
+
+
+app = FastAPI(title="Sentinel AI", version="2.0",lifespan=lifespan,docs_url=None,redoc_url=None)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1","localhost"])
 Scenario = Annotated[int, Param(ge=0,le=2)]
 
@@ -36,12 +64,19 @@ class Settings(BaseModel):
 
 @app.middleware("http")
 async def local_writes(request: Request, call_next):
+    if request.url.path!="/api/health" and app.state.auth:
+        if not secrets.compare_digest(request.headers.get("authorization","").encode(),app.state.auth):
+            return JSONResponse({"detail":"Owner login required"},status_code=401,
+                                headers={"WWW-Authenticate":'Basic realm="Sentinel owner"',"Cache-Control":"no-store"})
     if request.method in {"DELETE","POST"}:
+        length=request.headers.get("content-length","0")
+        if request.method=="POST" and (not length.isdecimal() or not 0<int(length)<=16384):
+            return JSONResponse({"detail":"Invalid body size"},status_code=413)
         origin = request.headers.get("origin")
         if origin and origin != str(request.base_url).rstrip("/"):
             return JSONResponse({"detail":"Local requests only"}, status_code=403)
     response = await call_next(request)
-    response.headers["Cache-Control"] = "no-store"
+    response.headers.update(console.HEADERS)
     return response
 
 
@@ -49,7 +84,9 @@ async def local_writes(request: Request, call_next):
 def health():
     with closing(sqlite3.connect(DB)) as db:
         db.execute("SELECT id FROM runs LIMIT 1").fetchone()
-    return {"status":"ready","database":"SQLite","mode":"simulation"}
+    if time.monotonic()-app.state.registry.heartbeat>15:
+        return JSONResponse({"status":"scheduler unavailable"},status_code=503)
+    return {"status":"ready","database":"SQLite","mode":"monitor"}
 
 
 @app.get("/api/scenarios/{index}/investigate")
@@ -80,6 +117,26 @@ def reset(index: Scenario):
 
 
 @app.get("/", response_class=HTMLResponse)
+def home():
+    return console.HOME
+
+
+@app.get('/api/services')
+def services():
+    return console.route(app.state.registry)
+
+
+@app.post('/api/services')
+def manage(payload:dict,request:Request):
+    if request.headers.get("X-Sentinel")!="services":
+        return JSONResponse({"detail":"Use the dashboard."},status_code=403)
+    try:
+        return console.route(app.state.registry,payload)
+    except ValueError as error:
+        return JSONResponse({"detail":str(error)},status_code=422)
+
+
+@app.get('/lab',response_class=HTMLResponse)
 def dashboard():
     snapshot = {"baselines":[simulate(c) for c in SCENARIOS],
                 "sessions":[history(i) for i in range(3)]}

@@ -999,6 +999,11 @@ function simulate(config){
 }
 let cfg,before,records;
 const serverData=/*SERVER_DATA*/null;
+if(serverData){
+ const back=document.createElement('a');back.href='/';back.textContent='Services';
+ back.style.cssText='color:var(--brand);font-size:14px;text-decoration:none';
+ document.querySelector('.brand').after(back);
+}
 async function request(path,method='GET',body){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
  try{

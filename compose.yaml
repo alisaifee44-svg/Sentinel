@@ -1,6 +1,7 @@
 services:
   sentinel:
     build: .
+    restart: unless-stopped
     ports:
       - "127.0.0.1:8080:8080"
     volumes:
@@ -10,7 +11,16 @@ services:
     security_opt:
       - no-new-privileges:true
     environment:
+      - SENTINEL_AUTH=1
+      - SENTINEL_WASITAI
       - GROQ_API_KEY
       - GROQ_MODEL
+      - SENTINEL_HOSTS
+      - SMTP_HOST
+      - SMTP_PORT
+      - SMTP_USER
+      - SMTP_PASSWORD
+      - SMTP_FROM
+      - SMTP_TO
 volumes:
   history:
