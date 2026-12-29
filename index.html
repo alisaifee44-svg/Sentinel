@@ -121,6 +121,7 @@ h1{font-size:clamp(25px,7.4vw,37px)}small{font-size:10px}
 nav{height:86px}
 #guardian{border:0;padding:0;background:none;gap:11px;font:inherit;letter-spacing:inherit;perspective:400px}
 #guardian svg{height:74px;width:67px;overflow:visible}
+/* helmet begin */
 .robot svg{overflow:visible;transform:rotateY(var(--yaw,0deg)) rotateX(var(--pitch,0deg));transition:transform .24s ease-out}
 .robot .visor{filter:drop-shadow(0 0 5px #00ff80)}
 .robot .jaw{transition:transform .55s cubic-bezier(.2,.7,.25,1)}
@@ -130,6 +131,7 @@ nav{height:86px}
 .power .spin{transform-origin:100px 148px;animation:turn 2.2s linear infinite}
 .power .visor{filter:drop-shadow(0 0 8px #00ff80) drop-shadow(0 0 4px #00ff80)}
 @keyframes turn{to{transform:rotate(360deg)}}
+/* helmet end */
 #portrait{color:white;background:radial-gradient(ellipse at 50% 44%,#25242a,#0f1014 69%);border:1px solid #39393e;border-radius:22px;padding:22px;width:min(430px,92vw);text-align:center}
 #portrait::backdrop{background:#030407ce;backdrop-filter:blur(9px)}
 #portrait svg{width:min(280px,64vw,44vh);height:auto;display:block;margin:14px auto}
@@ -399,6 +401,7 @@ h1{font-size:clamp(34px,9.8vw,68px);margin:12px 0}
 #workspace[hidden]{display:none}
 @media(max-width:800px){.summary #title{margin-top:5px}#return{margin:16px 0}}
 
+/* sky begin */
 #sky{inset:-12% -8%;width:116%;height:124%;transition:translate .32s ease-out;animation:floatSky 12s linear infinite;mask-image:none;opacity:.68}
 @keyframes floatSky{
  0%,100%{transform:translate3d(-8%,0,0) scale(1.13)}
@@ -411,6 +414,7 @@ h1{font-size:clamp(34px,9.8vw,68px);margin:12px 0}
  87.5%{transform:translate3d(-5.66%,5%,0) scale(1.11)}
 }
 body.still #sky{animation:none;transition:none}
+/* sky end */
 #number:before{display:none}
 #number,#case{font:650 12px Manrope,sans-serif;letter-spacing:.035em;color:var(--dim)}
 #guideText{margin-top:34px}
@@ -1001,7 +1005,7 @@ let cfg,before,records;
 const serverData=/*SERVER_DATA*/null;
 if(serverData){
  const back=document.createElement('a');back.href='/';back.textContent='Services';
- back.style.cssText='color:var(--brand);font-size:14px;text-decoration:none';
+ back.style.cssText='color:var(--brand);font:600 13px Manrope;text-decoration:none';
  document.querySelector('.brand').after(back);
 }
 async function request(path,method='GET',body){
@@ -1150,8 +1154,12 @@ if(serverData)el('service').textContent='Local API connected. SQLite saves tests
 const plans={};
 const initialState=restore();
 // Project a wave surface onto the canvas. Redraw only while the camera moves.
+// shared motion begin
 const canvas=document.querySelector('#field canvas'),ctx=canvas.getContext('2d'),motion=el('motion'),media=matchMedia('(prefers-reduced-motion: reduce)');
-let enabled=!media.matches&&initialState?.motion!=="false",x=0,y=0,tx=0,ty=0,frame,lastTime=0,phase=0,visible=true;
+function preferredMotion(){
+ try{return !media.matches&&(localStorage.getItem('adaptive.motion')??initialState?.motion)!=='false'}catch{return !media.matches}
+}
+let enabled=preferredMotion(),x=0,y=0,tx=0,ty=0,frame,lastTime=0,phase=0,visible=true;
 let pulse=-10,px=0,py=0;
 function paint(){
  const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(devicePixelRatio,1.3);
@@ -1218,7 +1226,7 @@ function toggle(v){
  enabled=v;motion.lastChild.textContent=v?' Motion on':' Motion off';motion.setAttribute('aria-pressed',v);
  if(!v){cancelAnimationFrame(frame);frame=x=y=tx=ty=phase=0;pulse=-10;paint()}else run()
 }
-motion.onclick=()=>{toggle(!enabled);syncMotion()};media.onchange=()=>{toggle(!media.matches);syncMotion()};toggle(enabled);new ResizeObserver(paint).observe(canvas);paint()
+motion.onclick=()=>{toggle(!enabled);try{localStorage.setItem('adaptive.motion',String(enabled))}catch{}syncMotion()};media.onchange=()=>{toggle(preferredMotion());syncMotion()};toggle(enabled);new ResizeObserver(paint).observe(canvas);paint()
 const guardian=el('guardian'),portrait=el('portrait'),mask=el('mask');
 let cooling;
 function power(on){
@@ -1339,6 +1347,7 @@ let resizeTimer;
 window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{scene();startSky()},110)});
 palette.addEventListener('change',scene);
 scene();startSky();
+// shared motion end
 const tiles=Array.from(document.querySelectorAll('.tile'));
 const pages={technical:'performance',logview:'event-logs',replays:'test-history'};
 let activePage='';
@@ -1372,7 +1381,7 @@ window.addEventListener('popstate',e=>renderView(e.state?.sentinelPage||''));
 window.addEventListener('pagehide',keep);
 window.addEventListener('pageshow',e=>{
  if(e.persisted){
- const state=restore();toggle(!media.matches&&state?.motion!=='false');syncMotion();
+ const state=restore();toggle(preferredMotion());syncMotion();
  try{const p=localStorage.getItem('sentinel.adaptive.palette');if(['alloy','midnight'].includes(p))palette.value=p}catch{}
  setPalette();scene();startSky();route()
  }
@@ -1659,7 +1668,7 @@ async function doReview(send){
    el('evidenceText').textContent=JSON.stringify(result.evidence,null,2);
    el('outgoing').hidden=false;el('outgoing').open=false;
    el('checkGroq').hidden=el('sendReview').hidden=!result.configured;
-   reviewState(result.configured?'Ready for optional analysis with '+result.model+'. Check Groq sends a short test only. Send to Groq submits the question, evidence and guides. API charges may apply.':'Groq is off. Use Start-With-Qdrant.bat and enter a Groq key to enable AI review.');
+   reviewState(result.configured?'Ready for optional analysis with '+result.model+'. Check Groq sends a short test only. Send to Groq submits the question, evidence and guides. API charges may apply.':'Groq is off. Open Services and select Connections to add a Groq key.');
   }
  }catch(err){reviewState('No response. Check the local server. Requests are never retried automatically.')}
  finally{clearTimeout(timer);working=false;questionBox.disabled=el('checkGroq').disabled=el('sendReview').disabled=el('refreshBrief').disabled=false}

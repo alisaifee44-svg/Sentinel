@@ -2,10 +2,10 @@
 
 Single-owner release candidate for Docker on a trusted computer. Register read-only HTTPS endpoints, track failures and recovery in SQLite, and investigate symptoms. The original simulator lives under **Testing lab**. The public Pages demo has no access to this dashboard.
 
-## Start on Windows
+## One launcher on Windows
 
 1. Install and start Docker Desktop with Linux containers. Extract this branch to a separate folder.
-2. **Start-Docker.bat** is the owner's launcher. It opts into monitoring https://was-it-ai.vercel.app/ once per minute. Only use it if you have permission to monitor that site. For a blank dashboard, use the Compose instructions below.
+2. Double-click **Start-Sentinel.bat**. This is the only launcher. It starts one Docker app for Services, Testing lab, alerts, runbooks and AI review. It opts into monitoring https://was-it-ai.vercel.app/ once per minute. Only use it if you have permission to monitor that site. For a blank dashboard, use the Compose instructions below.
 3. Sign in at http://127.0.0.1:8080 with username **owner** and the private password printed in the terminal. Close the terminal after copying it. Do not share screenshots or commit the key.
 4. Open the WasItAI homepage row to check its latest HTTP status, timings and incidents. A successful homepage check does not verify the image detection API. Use **Add service** for a dedicated health endpoint. The search box filters names and URLs.
 5. The tab can close. The host must stay awake, online and running Docker. After restarting a computer, verify Docker starts and the Services screen shows fresh results.
@@ -22,7 +22,7 @@ docker compose ps
 
 The second command shows the owner password. The port is bound to 127.0.0.1 only. For a server, use an SSH tunnel from your laptop (`ssh -N -L 8080:127.0.0.1:8080 user@server`) and open the same address. Never publish port 8080 or transmit HTTP Basic credentials over an untrusted network. Use a private browser session and close it to clear cached credentials. To rotate, remove /app/data/owner.key inside the container and restart immediately. Restrict Docker and backup access to trusted operators.
 
-Use one worker and one replica per database. Stop with `docker compose down`. Keep the named volume. For a backup stop the service, archive the full volume including SQLite sidecars and key to protected storage, and restart. Restore to an empty volume with the original ownership before starting. Test restores independently. The Windows non-Docker launchers remain local development tools without owner login and use a different database.
+Use one worker and one replica per database. Stop with `docker compose down`. Keep the named volume. For a backup stop the service, archive the full volume including SQLite sidecars and key to protected storage, and restart. Restore to an empty volume with the original ownership before starting. Test restores independently. Keep the same Compose project name on upgrades to reuse the owner password and monitoring history. The old Python-only database is separate.
 
 ## Monitoring policy
 
@@ -30,7 +30,15 @@ Use one worker and one replica per database. Stop with `docker compose down`. Ke
 - Public IPv4 HTTPS hostnames only, on port 443. Set SENTINEL_HOSTS to a comma-separated list of permitted hostnames to limit scope. Each probe revalidates DNS, rejects nonpublic addresses, pins an IPv4 address and verifies TLS against the hostname. Apply outbound firewall rules for your infrastructure too. Development tests can explicitly allow an exact loopback URL through SENTINEL_LOCAL_ENDPOINTS outside Compose.
 - Two failures open an incident. Two successes close it. A pause keeps existing incidents open. Stale data is flagged after two intervals plus ten seconds. Last-day availability counts successful recorded checks divided by all recorded checks. Missed checks are excluded. Raw samples expire after seven days, resolved incidents after 90 days. The UI shows the most recent 60 probes and 50 incidents. Removal deletes service history.
 - A failing probe indicates a symptom from this host. It cannot establish that a process crashed. DNS, TLS, network, application and monitor failures need separate investigation. Monitor the host independently for downtime. GET /api/health is a credential-free local readiness check.
-- In a service, expand **Investigate with logs** for browser-only keyword counts. Optional Groq review sends category counts and up to five recent probe codes, error labels and timings only after approval. No raw logs, names or URLs are included. Responses are advisory. No changes are made to external targets. Qdrant runbooks are specific to the testing lab and use the local Qdrant launcher.
+- In a service, expand **Investigate with logs** for browser-only keyword counts. Optional Groq review sends category counts and up to five recent probe codes, error labels and timings only after approval. No raw logs, names or URLs are included. Responses are advisory. No changes are made to external targets. Qdrant runbooks are specific to the testing lab.
+
+## Connections
+
+Open **Connections** on the Services screen. Paste a Groq key, a Qdrant Cloud HTTPS endpoint and database key, or either integration separately. Apply, then choose **Check Groq** to send a short test. Qdrant checks the six existing runbooks. Only select the creation checkbox if you want to create a missing collection. Blank inputs keep existing settings. Session keys are held in the backend until it restarts. Use local guides and monitoring without any keys.
+
+For persistent settings, keep GROQ_API_KEY, QDRANT_URL and QDRANT_API_KEY in the private .env file next to compose.yaml. Double-click the same launcher after changes. Do not commit this file. For existing installations stop the previous Compose project first without deleting volumes. Extract into a clean folder with the same name as your previous project and transfer your private .env if used. Avoid mixing old launchers with this release.
+
+Select **Testing lab** for simulations, the live checkout lab and Incident brief. Select **Services** to return. The Alloy and Midnight themes and motion preference follow you between views. The availability meter counts successful checks over all checks for unpaused services over 24 hours.
 
 ## Optional notifications and AI
 

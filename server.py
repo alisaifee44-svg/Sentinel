@@ -40,6 +40,7 @@ async def lifespan(app):
         if len(key)<24:
             raise RuntimeError("Owner key is missing or too short")
         app.state.auth=b"Basic "+base64.b64encode(("owner:"+key).encode())
+    console.configure_environment()
     app.state.registry=Registry(DB)
     scheduler=console.start(app.state.registry)
     try:

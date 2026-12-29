@@ -15,6 +15,8 @@ services:
       - SENTINEL_WASITAI
       - GROQ_API_KEY
       - GROQ_MODEL
+      - QDRANT_URL
+      - QDRANT_API_KEY
       - SENTINEL_HOSTS
       - SMTP_HOST
       - SMTP_PORT

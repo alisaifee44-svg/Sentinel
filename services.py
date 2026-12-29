@@ -143,9 +143,10 @@ class Registry:
                 elif item['checked'] and now-item['checked']>item['period']*2+10:
                     obj['state']='Stale'
                 obj['points']=[dict(r) for r in db.execute('SELECT at,code,ms,reason FROM samples WHERE service=? ORDER BY at DESC LIMIT 60',(ident,))][::-1]
-                stats=db.execute("SELECT count(*),avg(reason='') FROM samples WHERE service=? AND at>=?",(ident,now-86400)).fetchone()
+                stats=db.execute("SELECT count(*),sum(reason='') FROM samples WHERE service=? AND at>=?",(ident,now-86400)).fetchone()
                 obj['count']=stats[0]
-                obj['availability']=None if not stats[0] else round(100*stats[1],2)
+                obj['successes']=stats[1] or 0
+                obj['availability']=None if not stats[0] else round(100*stats[1]/stats[0],2)
                 obj['incidents']=[dict(r) for r in db.execute('SELECT opened,resolved,reason FROM incidents WHERE service=? ORDER BY id DESC LIMIT 50',(ident,))]
                 rows.append(obj)
             return dict(services=rows,alerts=enabled(),pending=db.execute('SELECT count(*) FROM mail').fetchone()[0],

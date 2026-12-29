@@ -1,12 +1,24 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="en" data-palette="alloy"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Services · Sentinel AI</title>
 <style>
-/*font*/
-*{box-sizing:border-box}body{--brand:#92f0c6;--dim:#adaeba;--line:#ffffff1f;--pane:#191922;color:#f6f4f5;background:#0e0e15;font:14px/1.55 Inter,Arial,sans-serif;margin:0;color-scheme:dark}body.light{--brand:#006652;--dim:#5b6370;--line:#18243826;--pane:#fff;background:#f6f6f4;color:#161923;color-scheme:light}
-body:before{content:"";position:fixed;inset:-30%;background:radial-gradient(ellipse at 70% 26%,#a65a8830,transparent 34%),radial-gradient(ellipse at 31% 74%,#32667628,transparent 35%);z-index:-1;animation:shift 19s ease-in-out infinite alternate;pointer-events:none}
-@keyframes shift{to{transform:translate(-9%,12%)}}header,main{width:min(1120px,91%);margin:auto}
-header,.row,.brand,.actions{display:flex;align-items:center;gap:14px}header,.row{justify-content:space-between}header{min-height:98px;border-bottom:1px solid var(--line)}
-#mask{display:block;width:48px}#mask svg{display:block;width:100%}#wordmark{width:156px}.jaw{transition:transform .35s}.charge{opacity:0;transition:opacity .38s}.eyeLight{animation:eyes 2s ease-in-out infinite alternate}@keyframes eyes{from{opacity:.35}to{opacity:1}}#mask:hover .jaw{transform:translateY(28px)}#mask:hover .charge{opacity:1}
+/*skin*/
+*{box-sizing:border-box}
+html{background:var(--paper);color:var(--ink);--signal:var(--brand);--pane:var(--surface)}
+body{margin:0;font:500 14px/1.55 Manrope,Inter,sans-serif}
+#sky{position:fixed;z-index:-1;pointer-events:none}
+header,main{width:min(1150px,90%);margin:auto}
+header,.row,.brand,.actions,nav{display:flex;align-items:center;gap:14px}
+header,.row{justify-content:space-between}
+header{min-height:94px;border-bottom:1px solid var(--line)}
+nav{gap:26px}nav a{font-weight:650;color:var(--dim)}nav a[aria-current]{color:var(--brand)}
+#guardian{padding:0;border:0;gap:10px;perspective:400px}
+#guardian:hover{background:none}
+#mask{display:block;width:54px}#mask svg{display:block;width:100%}#wordmark{width:170px}
+.eyeLight{animation:eyeGlow 2.7s ease-in-out infinite}
+@keyframes eyeGlow{0%,100%{opacity:.38}50%{opacity:.93}}
+.still .robot *{transition:none!important;animation:none!important}
+#stage #mask{width:min(65vw,310px);margin:20px auto}
+#portrait{text-align:center}
 button,a,input,select,textarea{font:inherit;color:inherit}button,a{cursor:pointer;font-weight:550}a{text-decoration:none}a:hover,summary:hover{color:var(--brand)}
 button,input,textarea,select{padding:11px 15px;border-radius:9px;background:transparent;border:1px solid var(--line);min-width:0}button:hover{border-color:var(--dim)}button:disabled{opacity:.55;cursor:wait}
 .primary{background:var(--brand);color:#10241d;border-color:transparent}.light .primary{color:white}main{padding:65px 0 48px}
@@ -24,11 +36,81 @@ dialog .row,.actions{flex-wrap:wrap}dialog section,details{padding-top:17px;bord
 #events p{display:grid;gap:3px}#answer{white-space:pre-line}.close{border:0;color:var(--dim);padding:6px}.err{color:#ff937f}.light .err{color:#a92519}#error{margin-bottom:8px}
 @media(max-width:720px){.brand{gap:5px}#wordmark{width:94px}#mask{width:32px}header{min-height:78px;gap:5px}header .actions{gap:10px;font-size:12px}header button{padding:7px}main{padding-top:40px}.service{grid-template-columns:1fr 1fr 1fr;gap:12px;font-size:13px}.service span:first-child{grid-column:span 2}.service span:nth-child(3){text-align:right}.service span:nth-child(2){text-align:right}.service .chart{height:32px}.tools{gap:10px}#query{flex:1}.row{gap:8px}.primary{padding:11px}.service strong{font-size:16px}}
 @media(prefers-reduced-motion:reduce){*,:before{animation:none!important;transition:none!important}}
+header .actions{gap:8px}header #palette{width:auto;margin:0}header .actions{flex-wrap:nowrap}header button,header select{padding:9px 13px;font-size:13px;font-weight:600}
+button,select,input,textarea{border-radius:7px}button:hover,select:hover{background:#9991}
+main{padding:0 0 48px}
+.hero{display:grid;grid-template-columns:1.14fr 1fr;align-items:center;margin:clamp(22px,4vh,56px) 0 34px}
+.intro{padding-left:5px}
+h1{font:600 clamp(70px,7.5vw,108px)/.92 Barlow,sans-serif;text-transform:uppercase;letter-spacing:-.025em;margin:16px 0 22px}
+#summary{font-size:16px;line-height:1.6;color:var(--dim);margin:0 0 24px;max-width:420px}
+#field{justify-self:center;position:relative;width:100%;max-width:475px;aspect-ratio:1.15;display:grid;place-items:center}
+#field canvas{width:100%;height:100%;position:absolute;inset:0}
+.meter{text-align:center;pointer-events:none;position:relative}
+.meter small{font-size:12px;display:block}
+#reading{display:block;color:var(--signal);font:600 clamp(32px,4vw,56px)/1.15 Barlow;letter-spacing:-.025em}
+#pulse{color:var(--signal)}#incidents[aria-pressed=true]{color:var(--brand);border-color:currentColor}
+#list .service{padding:24px 8px;transition:background .25s,transform .25s}
+.service:hover{transform:translateY(-2px)}
+.service strong{font-size:18px}
+#list .chart{height:34px;align-items:center}
+#list .chart i{border-radius:5px;max-width:5px;opacity:.85}
+#list .service span{overflow-wrap:anywhere}
+#list .service small{max-width:100%}
+.tools input,.tools select{background:transparent}
+#incidents[disabled]{opacity:.5;cursor:default}
+#detail{width:min(740px,94vw)}
+#feedback{white-space:pre-line}
+#analysis button{margin:9px 0}
+@media(max-width:950px){
+ #wordmark{width:125px}#guardian #mask{width:42px}nav{gap:15px}
+ header .actions>*{padding:8px;font-size:12px}
+}
+@media(max-width:800px){
+ header{flex-wrap:wrap;gap:10px;padding:12px 0}header .actions{width:100%;justify-content:space-between}
+ .hero{margin:24px 0;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+ #summary{font-size:14px}h1{font-size:clamp(48px,9vw,68px)}
+ .intro .actions{gap:8px}.intro button{font-size:13px;padding:10px}
+ #list .service{padding:18px 0}
+}
+@media(max-width:600px){
+ .hero{position:relative;display:block;margin:32px 0 28px}
+ #field{position:absolute;top:-8px;right:-3%;width:51%;aspect-ratio:1}
+ .intro{padding:0}#pulse{font-size:10px;letter-spacing:.085em}
+ h1{font-size:clamp(44px,12vw,68px);margin:18px 0 0;min-height:calc(46vw - 10px)}
+ .meter small{font-size:clamp(8px,2vw,11px)}#reading{font-size:clamp(20px,5.5vw,31px)}
+ #summary{margin:0 0 16px;position:relative;max-width:none}
+ #wordmark{width:clamp(76px,25vw,116px)}#guardian #mask{width:32px}#guardian{gap:5px}
+ header nav{font-size:12px;gap:12px}
+ .intro .actions button{flex:1}
+ #basis{max-width:82px}
+}
 </style>
-<header><div class="brand" aria-label="Sentinel AI"><!--brand--></div><div class="actions"><a href="/lab">Testing lab</a><button id="theme">Light theme</button></div></header>
-<main><div class="eyebrow" id="pulse">Connecting to monitor</div>
-<div class="row"><h1>Services</h1><button class="primary" id="add">Add service</button></div>
-<p class="muted" id="summary">Loading checks…</p>
+<canvas id="sky" aria-hidden="true"></canvas>
+<header>
+<button id="guardian" class="brand" aria-label="Open Sentinel helmet"><!--brand--></button>
+<nav><a href="/" aria-current="page">Services</a><a href="/lab">Testing lab</a></nav>
+<div class="actions"><select id="palette" aria-label="Colour theme"><option value="alloy">Alloy</option><option value="midnight">Midnight</option></select><button id="motion">Motion on</button><button id="connect">Connections</button></div>
+</header>
+<dialog id="portrait" aria-label="Sentinel helmet"><div class="row"><span class="eyebrow">Sentinel AI</span><button id="dismiss">Close</button></div><div id="stage"></div><p id="tipText" class="muted"></p></dialog>
+<dialog id="integrations" aria-labelledby="ctitle"><div class="row"><h2 id="ctitle">Connections</h2><button class="close">Close</button></div>
+<p class="muted">Optional keys entered here last until the server restarts. Leave a field blank to keep its current setting.</p>
+<form id="credentials" autocomplete="off">
+<label>Groq <small id="groqStatus"></small><input type="password" name="groq" maxlength="512" autocomplete="new-password" placeholder="Groq API key"></label>
+<label>Qdrant Cloud <small id="vectorStatus"></small><input type="url" name="endpoint" placeholder="https://…cloud.qdrant.io" maxlength="320"></label>
+<label>Database API key<input type="password" name="key" maxlength="3000" autocomplete="new-password" placeholder="Qdrant key"></label>
+<label><input type="checkbox" name="initialize"> If missing, create the Qdrant collection and upload the six lab guides.</label>
+<p class="muted">Qdrant provides guides for the testing lab. Groq reviews are optional in both views. Check Groq sends one short test prompt.</p>
+<div class="actions"><button class="primary" id="apply">Apply connections</button><button type="button" id="verify">Check Groq</button></div>
+<p id="feedback" role="status"></p></form></dialog>
+<main>
+<section class="hero">
+<div class="intro"><div class="eyebrow" id="pulse">Connecting to monitor</div>
+<h1>Service<br>health</h1>
+<p id="summary">Loading checks…</p>
+<div class="actions"><button class="primary" id="add">Add service</button><button id="incidents">Open incidents</button></div>
+</div>
+<div id="field"><canvas aria-hidden="true"></canvas><div class="meter"><small>Availability</small><strong id="reading">—</strong><small id="basis">Last 24 hours</small></div></div>
+</section>
 <div class="row tools"><input type="search" id="query" aria-label="Search services" placeholder="Search by name or URL"><select id="filter" style="width:auto" aria-label="Filter status"><option>All statuses</option><option>Down</option><option>Suspect</option><option>Healthy</option><option>Pending</option><option>Paused</option><option>Stale</option></select></div>
 <p class="err" id="error" role="alert"></p><div id="list"></div>
 <footer><span id="alerts"></span><span id="stamp"></span></footer>
@@ -48,9 +130,55 @@ dialog .row,.actions{flex-wrap:wrap}dialog section,details{padding-top:17px;bord
 <script>
 const $=id=>document.getElementById(id);
 let services=[],selected=null,groq=false,revision=0;
-function theme(light){document.body.classList.toggle('light',light);$('theme').textContent=light?'Dark theme':'Light theme'}
-theme(localStorage.getItem('consoleTheme')==='light');
-$('theme').onclick=()=>{theme(!document.body.classList.contains('light'));localStorage.setItem('consoleTheme',document.body.classList.contains('light')?'light':'dark')};
+const el=$, initialState=null;
+try{const q=localStorage.getItem('adaptive.quality');window.lite=q==='lite'||(q!=='full'&&navigator.hardwareConcurrency<=4)}catch{}
+/*motion*/
+let onlyOpen=false;
+$('incidents').onclick=()=>{
+ onlyOpen=!onlyOpen;
+ $('incidents').setAttribute('aria-pressed',onlyOpen);
+ $('incidents').textContent=onlyOpen?'All services':'Open incidents';
+ $('query').value='';$('filter').selectedIndex=0;draw();
+ if(onlyOpen)$('list').scrollIntoView({behavior:enabled?'smooth':'instant',block:'nearest'})
+};
+function overview(d){
+ const active=services.filter(s=>!s.paused);
+ const open=services.filter(s=>s.incidents.some(i=>!i.resolved)).length;
+ const checks=active.reduce((sum,s)=>sum+s.count,0);
+ const good=active.reduce((sum,s)=>sum+s.successes,0);
+ const stale=active.some(s=>s.state==='Stale');
+ const state=!d.running||stale?'#ffc278':open?'#ff9488':active.some(s=>s.state==='Suspect')?'#ffc278':'var(--brand)';
+ if(document.body.style.getPropertyValue('--signal')!==state){
+   document.body.style.setProperty('--signal',state);scene();paint()
+ }
+ $('reading').textContent=checks?(100*good/checks).toFixed(2).replace(/\.00$/,'')+'%':'—';
+ $('basis').textContent=checks?'Last 24 hours':'No checks';
+ $('field').title='Successful checks across unpaused services in the last 24 hours. Gaps are excluded.';
+ $('summary').textContent=!services.length?'Add a health URL to start checking your application.':
+  active.length+' monitored · '+services.filter(s=>s.state==='Healthy').length+' healthy · '+open+' open incident'+(open===1?'':'s');
+ $('groqStatus').textContent=d.groq?'Key loaded':'Off';
+ $('vectorStatus').textContent=d.qdrant?'Connected':'Local guides';
+}
+$('connect').onclick=()=>{$('feedback').textContent='';$('integrations').showModal()};
+$('integrations').onclose=()=>$('credentials').reset();
+$('credentials').onsubmit=async e=>{
+ e.preventDefault();const data=Object.fromEntries(new FormData(e.target));
+ $('apply').disabled=true;$('feedback').textContent='Connecting…';
+ try{
+ const r=await api({...data,initialize:!!data.initialize,action:'connect'});
+ $('feedback').textContent=r.message;e.target.reset();await refresh()
+ }catch(err){$('feedback').textContent=err.message}finally{$('apply').disabled=false}
+};
+$('verify').onclick=async()=>{
+ $('verify').disabled=true;$('feedback').textContent='Checking Groq…';
+ try{const r=await api({action:'verify'});$('feedback').textContent=r.error||'Groq verified.'}
+ catch(err){$('feedback').textContent=err.message}finally{$('verify').disabled=false}
+};
+document.addEventListener('keydown',e=>{
+ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'&&!document.querySelector('dialog[open]')){
+ e.preventDefault();$('query').focus();$('query').select()}
+});
+window.addEventListener('pageshow',e=>{if(e.persisted){palette.value=localStorage.getItem('sentinel.adaptive.palette')||'alloy';setPalette();toggle(preferredMotion());syncMotion();scene();refresh()}});
 function node(tag,text='',cls=''){const n=document.createElement(tag);n.className=cls;n.textContent=text;return n}
 const when=t=>t?new Date(t*1000).toLocaleString():'Awaiting check';
 async function api(data){
@@ -65,10 +193,10 @@ function plot(points){
 function field(text,label){const n=node('span',text);n.append(node('small',label));return n}
 function draw(){
  const list=$('list'),term=$('query').value.trim().toLowerCase();
- const subset=services.filter(s=>(s.name+' '+s.url).toLowerCase().includes(term)&&(!$('filter').selectedIndex||s.state===$('filter').value));
+ const subset=services.filter(s=>(!onlyOpen||s.incidents.some(i=>!i.resolved))&&(s.name+' '+s.url).toLowerCase().includes(term)&&(!$('filter').selectedIndex||s.state===$('filter').value));
  const focused=document.activeElement?.dataset?.service;
  list.replaceChildren();
- if(!subset.length){const n=node('div');n.id='empty';n.append(node('h2',services.length?'No matching services':'Connect your first service'),node('p',services.length?'Try a different name or status.':'Add a health URL to track response times and outages. Checks continue while Sentinel is running, even with this tab closed.','muted'));list.append(n)}
+ if(!subset.length){const n=node('div');n.id='empty';n.append(node('h2',services.length?(onlyOpen?'No matching open incidents':'No matching services'):'Connect your first service'),node('p',services.length?(onlyOpen?'Select All services to return to the full list.':'Try a different name or status.'):'Add a health URL to track response times and outages. Checks continue while Sentinel is running, even with this tab closed.','muted'));list.append(n)}
  for(const s of subset){
   const row=node('button','','service'),name=node('span'),p=s.points.at(-1);
   row.dataset.service=s.id;
@@ -87,7 +215,7 @@ function details(s){
  if(!s.incidents.length)$('events').append(node('p','No recorded incidents.','muted'));
  for(const incident of s.incidents){const n=node('p',incident.reason);n.append(node('small',when(incident.opened)+' — '+(incident.resolved?when(incident.resolved):'Open')));$('events').append(n)}
  $('pause').textContent=s.paused?'Resume checks':'Pause checks';
- $('context').textContent=points.slice(-5).map(x=>(x.reason||x.code)+' / '+x.ms+' ms').join(' · ')+(!groq?'  Configure GROQ_API_KEY to enable AI review.':'');
+ $('context').textContent=points.slice(-5).map(x=>(x.reason||x.code)+' / '+x.ms+' ms').join(' · ')+(!groq?'  Set a Groq key in Connections to enable AI review.':'');
  $('ai').hidden=!groq||!p;counts()
 }
 function counts(){
@@ -102,7 +230,7 @@ async function refresh(){
  try{const d=await api();if(seq!==revision)return;services=d.services;groq=d.groq;
  $('pulse').textContent=d.running?'Monitoring active':'Monitor offline';
  $('error').textContent=d.running?'':'The scheduler has stopped reporting.';
- $('summary').textContent=services.length+' connected  ·  '+services.filter(s=>s.state==='Healthy').length+' healthy  ·  '+services.filter(s=>s.incidents.some(i=>!i.resolved)).length+' open incidents';
+ overview(d);
  $('alerts').textContent=d.alerts?'Email configured · '+d.pending+' pending':'Email alerts off · configure SMTP to enable';
  $('stamp').textContent='Updated '+new Date().toLocaleTimeString();
  draw();if($('detail').open){const s=services.find(s=>s.id===selected);if(s)details(s);else $('detail').close()}
@@ -112,7 +240,7 @@ $('query').oninput=$('filter').onchange=draw;
 $('add').onclick=()=>{$('invalid').textContent='';$('create').showModal()};
 document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('detail').onclose=()=>{selected=null;$('logs').value='';$('answer').textContent=''};
-$('setup').onsubmit=async e=>{e.preventDefault();const form=e.target,data=Object.fromEntries(new FormData(form));try{await api({...data,action:'add',period:Number(data.period),authorized:true});form.reset();$('query').value='';$('filter').selectedIndex=0;$('create').close();await refresh()}catch(err){$('invalid').textContent=err.message}};
+$('setup').onsubmit=async e=>{e.preventDefault();const form=e.target,data=Object.fromEntries(new FormData(form));try{await api({...data,action:'add',period:Number(data.period),authorized:true});form.reset();if(onlyOpen)$('incidents').click();$('query').value='';$('filter').selectedIndex=0;$('create').close();await refresh()}catch(err){$('invalid').textContent=err.message}};
 async function change(action){try{await api({action,id:selected,confirmed:action==='delete'});if(action==='delete')$('detail').close();await refresh()}catch(e){$('issue').textContent=e.message}}
 $('pause').onclick=()=>change(services.find(s=>s.id===selected).paused?'resume':'pause');
 $('remove').onclick=()=>{if(confirm('Remove this service and permanently delete its checks and incident history?'))change('delete')};

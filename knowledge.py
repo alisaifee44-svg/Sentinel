@@ -3,7 +3,7 @@ import json
 import math
 import socket
 import ssl
-from threading import local
+from threading import local, RLock
 import os
 import re
 from collections import Counter
@@ -45,7 +45,8 @@ PATH = "/collections/"+COLLECTION
 URL = ""
 KEY = ""
 ACTIVE = False
-STATUS = "Q00 / Qdrant was not started. Close this server and run Start-With-Qdrant.bat."
+LOCK = RLock()
+STATUS = "Local guides active. Open Services and choose Connections to enable Qdrant."
 REQUEST = local()
 
 
@@ -171,7 +172,12 @@ def prompt_key():
     return getpass("Database API key (hidden; try right-click to paste on Windows): ")
 
 
-def configure(fresh=False):
+def configure(fresh=False, *, credentials=None, initialize=False):
+    with LOCK:
+        return _configure(fresh,credentials,initialize)
+
+
+def _configure(fresh,credentials,initialize):
     global URL, KEY, ACTIVE, STATUS
     ACTIVE = False
     KEY = URL = ""
@@ -183,17 +189,19 @@ def configure(fresh=False):
         print(text, flush=True)
 
     try:
-        raw = (not fresh and os.getenv("QDRANT_URL")) or input("Qdrant Cloud cluster URL (Enter skips): ")
+        raw = credentials[0] if credentials is not None else (not fresh and os.getenv("QDRANT_URL")) or input("Qdrant Cloud cluster URL (Enter skips): ")
         if not raw.strip():
             return report("Q02 / No cluster URL entered. Restart and enter your cluster endpoint.")
         URL = endpoint(raw)
         stage = "database key"
-        saved = "" if fresh else os.getenv("QDRANT_API_KEY","")
+        saved = credentials[1] if credentials is not None else "" if fresh else os.getenv("QDRANT_API_KEY","")
         for attempt in range(3):
             try:
-                KEY = clean_key(saved or prompt_key())
+                KEY = clean_key(saved if credentials is not None else saved or prompt_key())
                 break
             except ValueError as exc:
+                if credentials is not None:
+                    return report("Q03 / Invalid database key format.")
                 saved = ""
                 report("Q03 / "+str(exc))
         else:
@@ -208,9 +216,9 @@ def configure(fresh=False):
             if exc.code != 404:
                 raise
             print("Create "+COLLECTION+" and upload six built-in guides and their vectors?")
-            choice = input("Type YES to create or press Enter for local search: ").strip().lower()
+            choice = ("yes" if initialize else "no") if credentials is not None else input("Type YES to create or press Enter for local search: ").strip().lower()
             if choice not in ("yes","y"):
-                return report("Q04 / Collection creation skipped. Restart and type YES to initialize.")
+                return report("Q04 / Collection creation skipped. Select the creation checkbox in Connections to initialize.")
             stage = "collection creation or guide upload"
             create_new()
             stage = "collection verification"
@@ -233,6 +241,10 @@ def configure(fresh=False):
 
 
 def search(index, question):
+    with LOCK:
+        return _search(index,question)
+
+def _search(index, question):
     v = vector(tokens(CONTEXT[index]+' '+CONTEXT[index])+tokens(question)[:40])
     REQUEST.note = STATUS
     if ACTIVE:
