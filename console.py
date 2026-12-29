@@ -2,6 +2,7 @@
 from pathlib import Path
 from threading import Thread
 import analyst
+import diagnostics
 import knowledge
 import groq_input
 import os
@@ -75,10 +76,21 @@ def connect(data):
 
 def route(registry,data=None):
     if data is None:
-        return dict(registry.list(),groq=bool(analyst.KEY),qdrant=knowledge.ACTIVE)
+        snapshot=registry.list()
+        for item in snapshot['services']:
+            item['guidance']=diagnostics.explain(item)
+        return dict(snapshot,groq=bool(analyst.KEY),qdrant=knowledge.ACTIVE)
     if type(data) is not dict:
         raise ValueError('Invalid request.')
     action=data.get('action')
+    if action=='local':
+        with knowledge.LOCK:
+            analyst.KEY=''
+            knowledge.ACTIVE=False
+            knowledge.URL=knowledge.KEY=''
+            knowledge.STATUS='Using the six built-in guides.'
+            knowledge.REQUEST.note=knowledge.STATUS
+        return dict(message='Using local guidance and search. Environment settings apply again after a restart.')
     if action=='connect':
         return connect(data)
     if action=='verify':
@@ -101,12 +113,18 @@ def route(registry,data=None):
             raise ValueError('Wait for the first check.')
         evidence=dict(log_line_counts=tags,recent_checks=[{k:p[k] for k in ('code','ms','reason')}
                       for p in row['points'][-5:]])
-        return analyst.analyze(evidence,instructions=(
+        instructions=(
             'Help a service owner investigate HTTP availability. Status 0 means no HTTP response. '
             'These are the most recent probes, oldest first, and optional keyword counts from pasted log lines. '
             'The log window may differ. Distinguish observations from hypotheses. Do not infer a crash from '
             'network failures. Give up to three safe verification steps in plain English under 120 words. '
-            'Do not give commands or claim to have made changes.'))
+            'Do not give commands or claim to have made changes.')
+        provider=data.get('provider','groq')
+        if provider=='ollama':
+            return analyst.ollama(evidence,instructions,data.get('model'))
+        if provider!='groq':
+            raise ValueError('Unknown review provider.')
+        return analyst.analyze(evidence,instructions=instructions)
     if action=='delete' and data.get('confirmed') is not True:
         raise ValueError('Confirm deletion.')
     registry.change(ident,action)

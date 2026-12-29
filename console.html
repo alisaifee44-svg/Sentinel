@@ -84,6 +84,7 @@ h1{font:600 clamp(70px,7.5vw,108px)/.92 Barlow,sans-serif;text-transform:upperca
  .intro .actions button{flex:1}
  #basis{max-width:82px}
 }
+[hidden]{display:none!important}
 </style>
 <canvas id="sky" aria-hidden="true"></canvas>
 <header>
@@ -93,6 +94,9 @@ h1{font:600 clamp(70px,7.5vw,108px)/.92 Barlow,sans-serif;text-transform:upperca
 </header>
 <dialog id="portrait" aria-label="Sentinel helmet"><div class="row"><span class="eyebrow">Sentinel AI</span><button id="dismiss">Close</button></div><div id="stage"></div><p id="tipText" class="muted"></p></dialog>
 <dialog id="integrations" aria-labelledby="ctitle"><div class="row"><h2 id="ctitle">Connections</h2><button class="close">Close</button></div>
+<p id="modeNote"></p>
+<p class="muted">Monitoring, incident reports and built-in guide search work without provider accounts.</p>
+<button type="button" id="localOnly">Use local analysis only</button>
 <p class="muted">Optional keys entered here last until the server restarts. Leave a field blank to keep its current setting.</p>
 <form id="credentials" autocomplete="off">
 <label>Groq <small id="groqStatus"></small><input type="password" name="groq" maxlength="512" autocomplete="new-password" placeholder="Groq API key"></label>
@@ -123,9 +127,13 @@ h1{font:600 clamp(70px,7.5vw,108px)/.92 Barlow,sans-serif;text-transform:upperca
 <label><input type="checkbox" required name="authorized"> I have permission to monitor this endpoint.</label><p class="err" role="alert" id="invalid"></p><button class="primary">Start monitoring</button></form></dialog>
 <dialog id="detail" aria-labelledby="title"><div class="row"><h2 id="title"></h2><button class="close">Close</button></div>
 <p class="muted" id="address"></p><section id="measure"></section>
+<section><h3>Local assessment</h3><small>Rule-based guidance from recent checks</small><p id="diagnosis"></p></section>
 <section><h3>Incident history</h3><div id="events"></div></section>
-<details id="analysis"><summary>Investigate with logs</summary><p class="muted">Paste relevant log lines. Keyword matching runs in this tab. Avoid secrets. Only category counts and the latest five probe codes, timings and error types can be sent to Groq.</p>
-<textarea id="logs" rows="4" maxlength="50000" aria-label="Local log analysis" placeholder="Paste a log excerpt"></textarea><p id="counts"></p><p id="context" class="muted"></p><button id="ai">Send summary to Groq</button><p id="answer" role="status"></p></details>
+<details id="analysis"><summary>Investigate with logs</summary><p class="muted">Paste relevant log lines. Keyword matching runs in this tab. Avoid secrets. Only category counts and the latest five probe codes, timings and error types are shared when you request a model review.</p>
+<textarea id="logs" rows="4" maxlength="50000" aria-label="Local log analysis" placeholder="Paste a log excerpt"></textarea><p id="counts"></p><p id="suggested"></p><p id="context" class="muted"></p><button id="ai">Send summary to Groq</button><details><summary>Optional local model</summary>
+<p class="muted">Requires Ollama on this computer and a downloaded model. Use local-only mode in Ollama.</p>
+<label>Installed model <input id="localModel" maxlength="128" placeholder="Model name and tag"></label>
+<button id="ollama">Send summary to Ollama</button></details><p id="answer" role="status"></p></details>
 <section class="actions"><button id="pause"></button><button id="remove">Remove service</button></section><p id="issue" class="err" role="alert"></p></dialog>
 <script>
 const $=id=>document.getElementById(id);
@@ -142,6 +150,7 @@ $('incidents').onclick=()=>{
  if(onlyOpen)$('list').scrollIntoView({behavior:enabled?'smooth':'instant',block:'nearest'})
 };
 function overview(d){
+ $('incidents').hidden=!services.length;document.querySelector('.tools').hidden=!services.length;
  const active=services.filter(s=>!s.paused);
  const open=services.filter(s=>s.incidents.some(i=>!i.resolved)).length;
  const checks=active.reduce((sum,s)=>sum+s.count,0);
@@ -154,11 +163,18 @@ function overview(d){
  $('reading').textContent=checks?(100*good/checks).toFixed(2).replace(/\.00$/,'')+'%':'—';
  $('basis').textContent=checks?'Last 24 hours':'No checks';
  $('field').title='Successful checks across unpaused services in the last 24 hours. Gaps are excluded.';
- $('summary').textContent=!services.length?'Add a health URL to start checking your application.':
+ $('summary').textContent=!services.length?'Monitor a public health URL or explore the testing lab. No API keys required.':
   active.length+' monitored · '+services.filter(s=>s.state==='Healthy').length+' healthy · '+open+' open incident'+(open===1?'':'s');
+ $('modeNote').textContent=(d.groq?'Optional Groq review':'Built-in analysis')+' · '+(d.qdrant?'Qdrant search':'Local guide search');
+ $('localOnly').hidden=!d.groq&&!d.qdrant;
+ $('verify').hidden=!d.groq;
  $('groqStatus').textContent=d.groq?'Key loaded':'Off';
  $('vectorStatus').textContent=d.qdrant?'Connected':'Local guides';
 }
+$('localOnly').onclick=async()=>{
+ try{const r=await api({action:'local'});$('credentials').reset();$('feedback').textContent=r.message;await refresh()}
+ catch(e){$('feedback').textContent=e.message}
+};
 $('connect').onclick=()=>{$('feedback').textContent='';$('integrations').showModal()};
 $('integrations').onclose=()=>$('credentials').reset();
 $('credentials').onsubmit=async e=>{
@@ -196,7 +212,7 @@ function draw(){
  const subset=services.filter(s=>(!onlyOpen||s.incidents.some(i=>!i.resolved))&&(s.name+' '+s.url).toLowerCase().includes(term)&&(!$('filter').selectedIndex||s.state===$('filter').value));
  const focused=document.activeElement?.dataset?.service;
  list.replaceChildren();
- if(!subset.length){const n=node('div');n.id='empty';n.append(node('h2',services.length?(onlyOpen?'No matching open incidents':'No matching services'):'Connect your first service'),node('p',services.length?(onlyOpen?'Select All services to return to the full list.':'Try a different name or status.'):'Add a health URL to track response times and outages. Checks continue while Sentinel is running, even with this tab closed.','muted'));list.append(n)}
+ if(!subset.length){const n=node('div');n.id='empty';n.append(node('h2',services.length?(onlyOpen?'No matching open incidents':'No matching services'):'Connect your first service'),node('p',services.length?(onlyOpen?'Select All services to return to the full list.':'Try a different name or status.'):'Choose Add service and enter a URL you control. Prefer to try it first? Open Testing lab to practice on a local checkout service.','muted'));list.append(n)}
  for(const s of subset){
   const row=node('button','','service'),name=node('span'),p=s.points.at(-1);
   row.dataset.service=s.id;
@@ -207,6 +223,7 @@ function draw(){
  }
 }
 function details(s){
+ $('diagnosis').textContent=s.guidance;
  $('title').textContent=s.name;$('address').textContent=s.url+' · every '+s.period+'s';
  const points=s.points,p=points.at(-1);
  const msg=s.state==='Paused'?'Monitoring paused':s.state==='Stale'?'Results are overdue. Check the monitor.':s.state==='Down'&&s.good?'Verifying recovery':s.state;
@@ -215,23 +232,38 @@ function details(s){
  if(!s.incidents.length)$('events').append(node('p','No recorded incidents.','muted'));
  for(const incident of s.incidents){const n=node('p',incident.reason);n.append(node('small',when(incident.opened)+' — '+(incident.resolved?when(incident.resolved):'Open')));$('events').append(n)}
  $('pause').textContent=s.paused?'Resume checks':'Pause checks';
- $('context').textContent=points.slice(-5).map(x=>(x.reason||x.code)+' / '+x.ms+' ms').join(' · ')+(!groq?'  Set a Groq key in Connections to enable AI review.':'');
+ $('context').textContent=points.slice(-5).map(x=>(x.reason||x.code)+' / '+x.ms+' ms').join(' · ');
  $('ai').hidden=!groq||!p;counts()
 }
 function counts(){
  const groups={Timeout:/timeout|timed out/i,Database:/database|sqlite|postgres|mysql/i,Memory:/out of memory|oom\b/i,Network:/connection|dns|network/i,Permission:/permission|forbidden|unauthorized/i,Exception:/exception|traceback/i};
  const lines=$('logs').value.split('\n'),out={};for(const [name,pattern] of Object.entries(groups)){const n=lines.filter(l=>pattern.test(l)).length;if(n)out[name]=n}
+ const tips={Timeout:'Compare timeout timestamps with latency spikes.',Database:'Check database connectivity and pool waits.',Memory:'Check memory limits and process restarts.',Network:'Compare DNS resolution with connection errors.',Permission:'Check access rules for the affected route.',Exception:'Inspect the first exception and its stack trace.'};
+ $('suggested').textContent=Object.keys(out).sort((a,b)=>out[b]-out[a]).slice(0,2).map(k=>tips[k]).join(' ');
  $('counts').textContent=Object.entries(out).map(([n,v])=>n+' '+v).join(' · ')||'No matching log lines.';return out
 }
 $('logs').oninput=counts;
-$('ai').onclick=async()=>{const id=selected;$('ai').disabled=true;$('answer').textContent='Reviewing…';try{const r=await api({action:'review',approved:true,id,counts:counts()});if(id===selected)$('answer').textContent=r.analysis||r.error}catch(e){if(id===selected)$('answer').textContent=e.message}finally{$('ai').disabled=false}};
+async function sendReview(provider){
+ const id=selected;
+ $('ai').disabled=$('ollama').disabled=true;
+ $('answer').textContent='Reviewing…';
+ try{
+  const payload={action:'review',approved:true,id,counts:counts(),provider};
+  if(provider==='ollama')payload.model=$('localModel').value.trim();
+  const r=await api(payload);
+  if(id===selected)$('answer').textContent=r.analysis? (provider==='ollama'?'Ollama · ':'Groq · ')+r.analysis:r.error
+ }catch(e){if(id===selected)$('answer').textContent=e.message}
+ finally{$('ai').disabled=$('ollama').disabled=false}
+}
+$('ai').onclick=()=>sendReview('groq');
+$('ollama').onclick=()=>sendReview('ollama');
 async function refresh(){
  const seq=++revision;
  try{const d=await api();if(seq!==revision)return;services=d.services;groq=d.groq;
  $('pulse').textContent=d.running?'Monitoring active':'Monitor offline';
  $('error').textContent=d.running?'':'The scheduler has stopped reporting.';
  overview(d);
- $('alerts').textContent=d.alerts?'Email configured · '+d.pending+' pending':'Email alerts off · configure SMTP to enable';
+ $('alerts').textContent=d.alerts?'Email configured · '+d.pending+' pending':'Email alerts optional';
  $('stamp').textContent='Updated '+new Date().toLocaleTimeString();
  draw();if($('detail').open){const s=services.find(s=>s.id===selected);if(s)details(s);else $('detail').close()}
  }catch(e){$('pulse').textContent='Connection lost';$('error').textContent='Dashboard unavailable. Showing the last known results.'}

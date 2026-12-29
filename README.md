@@ -1,18 +1,26 @@
 # Sentinel AI | Service monitor
 
-Single-owner release candidate for Docker on a trusted computer. Register read-only HTTPS endpoints, track failures and recovery in SQLite, and investigate symptoms. The original simulator lives under **Testing lab**. The public Pages demo has no access to this dashboard.
+Monitor your own public HTTPS endpoints from one trusted computer. **No Groq, Qdrant, signup or downloaded AI model is required.** A fresh installation starts empty. Your service history stays in SQLite. The public Pages site is a separate simulator.
 
-## One launcher on Windows
+## Start on Windows
 
-1. Install and start Docker Desktop with Linux containers. Extract this branch to a separate folder.
-2. Double-click **Start-Sentinel.bat**. This is the only launcher. It starts one Docker app for Services, Testing lab, alerts, runbooks and AI review. It opts into monitoring https://was-it-ai.vercel.app/ once per minute. Only use it if you have permission to monitor that site. For a blank dashboard, use the Compose instructions below.
-3. Sign in at http://127.0.0.1:8080 with username **owner** and the private password printed in the terminal. Close the terminal after copying it. Do not share screenshots or commit the key.
-4. Open the WasItAI homepage row to check its latest HTTP status, timings and incidents. A successful homepage check does not verify the image detection API. Use **Add service** for a dedicated health endpoint. The search box filters names and URLs.
-5. The tab can close. The host must stay awake, online and running Docker. After restarting a computer, verify Docker starts and the Services screen shows fresh results.
+1. Extract the ZIP. Use Docker Desktop with Linux containers, or install Python 3.12 or 3.13 if you don't have Docker. First setup needs internet access.
+2. Double-click **Start-Sentinel.bat**. It uses Docker when installed, otherwise it prepares a Python environment. An existing Python setup stays on Python. Set the environment variable SENTINEL_RUNTIME to python or docker to choose explicitly.
+3. Open http://127.0.0.1:8080 and sign in as **owner** with the private password printed in the terminal. This is generated locally. Keep it private.
+4. Choose **Add service**, enter a name and an authorized public HTTPS health URL, then select an interval. Open its row to see checks and guidance. For practice without a website choose **Testing lab**.
+5. Keep the computer awake and online. With Python keep the terminal open. With Docker you may close the terminal while Docker runs. Verify fresh results after restarting.
+
+Docker and Python have separate histories and owner passwords. Keep the same runtime and project folder when upgrading. On macOS or Linux without Docker, use Python 3.12 or 3.13 in a virtual environment, run `python -m pip install -r requirements.txt` and then `python desktop.py`. Protect the Python data directory, which includes owner.key. Python reads operating system environment variables. The .env instructions below apply to Compose.
+
+## What works without keys
+
+Services explains recent checks using rules, including DNS, TLS, timeout, redirect, rate limit and server errors. **Investigate with logs** counts matching lines in your browser and suggests checks. The lab searches six bundled guides locally and produces a measured incident brief. These are rules and calculations. They do not establish the underlying cause of an outage.
+
+For an optional generated service review, run Ollama locally with a downloaded model and cloud features disabled (`OLLAMA_NO_CLOUD=1` on the Ollama server). Open **Investigate with logs → Optional local model**, enter the installed model name and select **Send summary to Ollama**. Sentinel sends the same limited summary described below. It never downloads a model or retries through Groq. Python connects to 127.0.0.1 on port 11434. Docker uses host.docker.internal, which may be unavailable on Linux or with loopback-only bindings. Use Python if unreachable. Keep Ollama private.
 
 ## Docker Compose on a computer or server
 
-From the extracted directory run these commands with Docker Compose v2. Set SENTINEL_WASITAI=1 in a local .env file before launch only to opt into the owner's seed. The seed runs once per database. Removing the service does not re-add it on restart.
+Run from the extracted project with Compose v2.
 
 ```sh
 docker compose up -d --build --wait
@@ -34,7 +42,7 @@ Use one worker and one replica per database. Stop with `docker compose down`. Ke
 
 ## Connections
 
-Open **Connections** on the Services screen. Paste a Groq key, a Qdrant Cloud HTTPS endpoint and database key, or either integration separately. Apply, then choose **Check Groq** to send a short test. Qdrant checks the six existing runbooks. Only select the creation checkbox if you want to create a missing collection. Blank inputs keep existing settings. Session keys are held in the backend until it restarts. Use local guides and monitoring without any keys.
+Open **Connections** on the Services screen. Paste a Groq key, a Qdrant Cloud HTTPS endpoint and database key, or either integration separately. Apply, then choose **Check Groq** to send a short test. Qdrant checks the six existing runbooks. Only select the creation checkbox if you want to create a missing collection. Blank inputs keep existing settings. Session keys are held in the backend until it restarts. Choose **Use local analysis only** to disconnect both for this session. Remove saved variables to keep them off after restart.
 
 For persistent settings, keep GROQ_API_KEY, QDRANT_URL and QDRANT_API_KEY in the private .env file next to compose.yaml. Double-click the same launcher after changes. Do not commit this file. For existing installations stop the previous Compose project first without deleting volumes. Extract into a clean folder with the same name as your previous project and transfer your private .env if used. Avoid mixing old launchers with this release.
 

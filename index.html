@@ -1659,7 +1659,7 @@ async function doReview(send){
    const tag=document.createElement('small');tag.textContent='Runbooks / '+result.retrieval;box.append(tag);
    const connection=document.createElement('p');connection.id='connectionNote';
    connection.textContent=result.connection;
-   connection.style.color=result.retrieval==='Qdrant'?'var(--brand)':'var(--amber)';
+   connection.style.color=result.retrieval==='Local fallback'?'var(--amber)':'var(--brand)';
    box.append(connection);
    for(const item of result.evidence.runbooks){
     const title=document.createElement('strong'),para=document.createElement('p');
@@ -1668,7 +1668,7 @@ async function doReview(send){
    el('evidenceText').textContent=JSON.stringify(result.evidence,null,2);
    el('outgoing').hidden=false;el('outgoing').open=false;
    el('checkGroq').hidden=el('sendReview').hidden=!result.configured;
-   reviewState(result.configured?'Ready for optional analysis with '+result.model+'. Check Groq sends a short test only. Send to Groq submits the question, evidence and guides. API charges may apply.':'Groq is off. Open Services and select Connections to add a Groq key.');
+   reviewState(result.configured?'Ready for optional analysis with '+result.model+'. Check Groq sends a short test only. Send to Groq submits the question, evidence and guides. API charges may apply.':'Built-in analysis uses simulation results and troubleshooting guides. No AI key required.');
   }
  }catch(err){reviewState('No response. Check the local server. Requests are never retried automatically.')}
  finally{clearTimeout(timer);working=false;questionBox.disabled=el('checkGroq').disabled=el('sendReview').disabled=el('refreshBrief').disabled=false}

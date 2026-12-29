@@ -58,11 +58,6 @@ class Registry:
         with self.db() as db:
             db.executescript(SCHEMA)
             db.execute('UPDATE services SET due=0')
-            if os.getenv('SENTINEL_WASITAI')=='1' and db.execute(
-                    "INSERT OR IGNORE INTO settings VALUES ('wasitai')").rowcount:
-                db.execute('INSERT OR IGNORE INTO services(name,url,period) VALUES(?,?,?)',
-                           ('WasItAI homepage','https://was-it-ai.vercel.app/',60))
-
     @contextmanager
     def db(self,write=False):
         with closing(sqlite3.connect(self.path, timeout=8)) as db, db:

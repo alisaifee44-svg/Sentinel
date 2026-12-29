@@ -46,12 +46,12 @@ URL = ""
 KEY = ""
 ACTIVE = False
 LOCK = RLock()
-STATUS = "Local guides active. Open Services and choose Connections to enable Qdrant."
+STATUS = "Searching six built-in guides on this device."
 REQUEST = local()
 
 
 def status():
-    return getattr(REQUEST, "note", STATUS)
+    return getattr(REQUEST, "note", STATUS) if ACTIVE else STATUS
 
 
 def explain(exc, stage):

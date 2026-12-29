@@ -25,3 +25,17 @@ jobs:
         run: python check_service.py
       - if: always()
         run: docker compose down
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Launch without Docker or provider keys
+        shell: cmd
+        env:
+          SENTINEL_RUNTIME: python
+          SENTINEL_SMOKE: '1'
+        run: call Start-Sentinel.bat

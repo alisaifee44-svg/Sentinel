@@ -157,3 +157,41 @@ def handle(index, runs, payload):
     if payload.get("evidence") != preview["evidence"]:
         return {"error":"The incident changed. Review the latest brief first."}
     return analyze(preview["evidence"])
+
+
+def ollama(evidence, instructions, model):
+    """Explicit local model review. Never retry against a cloud provider."""
+    import http.client
+    if (not isinstance(model, str) or len(model) > 128 or 'cloud' in model.lower()
+            or not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.-]*(?::[a-zA-Z0-9_.-]+)?', model)):
+        raise ValueError('Enter an installed local model name, optionally followed by its tag.')
+    host = 'host.docker.internal' if os.getenv('SENTINEL_CONTAINER') == '1' else '127.0.0.1'
+
+    def post(path, **body):
+        conn = http.client.HTTPConnection(host, 11434, timeout=60)
+        try:
+            conn.request('POST', path, json.dumps(dict(model=model, **body)),
+                         {'Content-Type': 'application/json'})
+            with conn.getresponse() as response:
+                if response.status != 200:
+                    raise ValueError()
+                payload = json.loads(response.read(1048577))
+                if not isinstance(payload, dict) or payload.get('error'):
+                    raise ValueError()
+                return payload
+        finally:
+            conn.close()
+
+    try:
+        info = post('/api/show')
+        if not info or info.get('remote_host') or info.get('remote_model'):
+            return dict(error='Choose a locally installed model.')
+        result = post('/api/chat', stream=False, options={'num_predict': 512}, messages=[
+            dict(role='system', content=instructions),
+            dict(role='user', content=json.dumps(evidence))])
+        reply = result['message']['content']
+        if not isinstance(reply, str) or not reply.strip():
+            raise ValueError()
+        return dict(analysis=reply.strip()[:5000])
+    except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError):
+        return dict(error='Ollama review unavailable. Check the local server and installed model. Built-in guidance is still available.')

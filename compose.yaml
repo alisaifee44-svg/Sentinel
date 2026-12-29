@@ -12,7 +12,7 @@ services:
       - no-new-privileges:true
     environment:
       - SENTINEL_AUTH=1
-      - SENTINEL_WASITAI
+      - SENTINEL_CONTAINER=1
       - GROQ_API_KEY
       - GROQ_MODEL
       - QDRANT_URL
